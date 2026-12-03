@@ -45,11 +45,14 @@ Options:
   --log-level <level>    debug | info | warn | error (default: info)
   --log-file <path>      Write logs to file (default: ~/.hi/logs/hi.log)
   --preserve-statusline  Keep the existing statusLine command (don't replace with hi)
+  -y, --yolo, --dangerously-skip-permissions
+                         Pass --dangerously-skip-permissions to Claude Code (hi cc / agent / launch)
 
 Examples:
   hi                                              # Launch proxy + Claude Code
   hi launch --backend claude --log-level debug    # Launch with Claude, debug logging
   hi cc                                           # Attach agent to existing proxy
+  hi cc -y                                        # Attach agent with --dangerously-skip-permissions
   hi agent --backend deepseek                     # Attach with custom backend
   hi proxy --log-file /tmp/hi.log                 # Proxy only, log to file
   hi status                                       # Show config
@@ -391,6 +394,11 @@ func cmdLaunch() {
 	if lf := logx.FilePath(); lf != "" {
 		fmt.Printf("hi: Logs → %s (level=%s)\n", lf, logLevel)
 	}
+	skipPerms := dangerouslySkipPermissions(subcommandArgs(os.Args))
+	if skipPerms {
+		fmt.Println("hi: WARNING: launching Claude Code with --dangerously-skip-permissions")
+		logx.Warn("Launching Claude Code with --dangerously-skip-permissions")
+	}
 	fmt.Println()
 
 	// Generate slash commands so users can type /deepseek or /claude.
@@ -398,7 +406,8 @@ func cmdLaunch() {
 		logx.Warn("failed to generate slash commands: %v", err)
 	}
 
-	claudeCmd := exec.Command("claude")
+	claudeArgs := buildClaudeArgs(subcommandArgs(os.Args), nil)
+	claudeCmd := exec.Command("claude", claudeArgs...)
 	claudeCmd.Stdin = os.Stdin
 	claudeCmd.Stdout = os.Stdout
 	claudeCmd.Stderr = os.Stderr
@@ -513,6 +522,10 @@ func cmdAgent() {
 
 	fmt.Printf("\nhi: Claude Code agent starting (backend: %s, proxy: %s)\n", backend, proxyURL)
 	fmt.Printf("hi: Hot-switch: curl -sX POST %s/_proxy/mode -d 'backend=<name>'\n", proxyURL)
+	if dangerouslySkipPermissions(subcommandArgs(os.Args)) {
+		fmt.Println("hi: WARNING: launching Claude Code with --dangerously-skip-permissions")
+		logx.Warn("Launching Claude Code with --dangerously-skip-permissions")
+	}
 	fmt.Println()
 
 	// Patch settings.json temporarily so Claude Code reads the proxy address.
@@ -532,7 +545,7 @@ func cmdAgent() {
 	// Generate slash commands so this agent has /deepseek /claude.
 	config.GenerateSlashCommands(cfg)
 
-	claudeArgs := resumeArgs()
+	claudeArgs := buildClaudeArgs(subcommandArgs(os.Args), resumeArgs())
 	claudeCmd := exec.Command("claude", claudeArgs...)
 	claudeCmd.Stdin = os.Stdin
 	claudeCmd.Stdout = os.Stdout
@@ -764,6 +777,34 @@ func preserveStatusline() bool {
 		}
 	}
 	return false
+}
+
+func subcommandArgs(argv []string) []string {
+	if len(argv) > 2 {
+		return argv[2:]
+	}
+	return nil
+}
+
+func dangerouslySkipPermissions(args []string) bool {
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "-b", "--backend", "-p", "--port", "-H", "--host", "--proxy-host", "--log-level", "--log-file":
+			i++
+		case "-y", "--yolo", "--dangerously-skip-permissions":
+			return true
+		}
+	}
+	return false
+}
+
+func buildClaudeArgs(args []string, resume []string) []string {
+	out := make([]string, 0, len(resume)+1)
+	out = append(out, resume...)
+	if dangerouslySkipPermissions(args) {
+		out = append(out, "--dangerously-skip-permissions")
+	}
+	return out
 }
 
 func parseLogFile() string {

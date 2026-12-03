@@ -175,6 +175,7 @@ hi status
 | ``--log-file <path>`` | `~/.hi/logs/hi.log` | Log file path (auto-rotated by date) |
 | ``--log-level <level>`` | `info` | Log level: `debug` / `info` / `warn` / `error` |
 | `--preserve-statusline` | — | Keep existing statusLine command (don't replace with hi) |
+| `-y, --yolo, --dangerously-skip-permissions` | — | Pass `--dangerously-skip-permissions` to Claude Code (`hi cc` / `hi agent` / `hi launch`) |
 
 Log files are automatically rotated by date. The filename is decorated
 with today's date before the extension:

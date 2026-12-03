@@ -153,6 +153,7 @@ hi status
 | ``--log-file <path>`` | `~/.hi/logs/hi.log` | 日志文件路径（按天自动轮转） |
 | ``--log-level <level>`` | `info` | 日志级别: `debug` / `info` / `warn` / `error` |
 | `--preserve-statusline` | — | 保留已有的 statusLine 命令（不替换为 hi） |
+| `-y, --yolo, --dangerously-skip-permissions` | — | 启动 Claude Code 时传入 `--dangerously-skip-permissions`（适用于 `hi cc` / `hi agent` / `hi launch`） |
 
 日志文件按日期自动轮转，文件名在扩展名前加上当天日期：
 
