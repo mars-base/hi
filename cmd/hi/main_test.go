@@ -74,23 +74,26 @@ func TestDangerouslySkipPermissions(t *testing.T) {
 
 func TestBuildClaudeArgs(t *testing.T) {
 	cases := []struct {
-		name   string
-		args   []string
-		resume []string
-		want   []string
+		name    string
+		args    []string
+		resume  []string
+		cfgYolo bool
+		want    []string
 	}{
-		{name: "none", args: nil, resume: nil, want: []string{}},
-		{name: "resume only", args: nil, resume: []string{"--resume"}, want: []string{"--resume"}},
-		{name: "skip permissions only", args: []string{"-y"}, resume: nil, want: []string{"--dangerously-skip-permissions"}},
-		{name: "resume and yolo", args: []string{"--yolo"}, resume: []string{"--continue"}, want: []string{"--continue", "--dangerously-skip-permissions"}},
-		{name: "duplicate aliases emit once", args: []string{"-y", "--yolo", "--dangerously-skip-permissions"}, resume: nil, want: []string{"--dangerously-skip-permissions"}},
+		{name: "none", args: nil, resume: nil, cfgYolo: false, want: []string{}},
+		{name: "resume only", args: nil, resume: []string{"--resume"}, cfgYolo: false, want: []string{"--resume"}},
+		{name: "skip permissions via cli", args: []string{"-y"}, resume: nil, cfgYolo: false, want: []string{"--dangerously-skip-permissions"}},
+		{name: "skip permissions via config", args: nil, resume: nil, cfgYolo: true, want: []string{"--dangerously-skip-permissions"}},
+		{name: "resume and config yolo", args: nil, resume: []string{"--continue"}, cfgYolo: true, want: []string{"--continue", "--dangerously-skip-permissions"}},
+		{name: "resume and cli yolo", args: []string{"--yolo"}, resume: []string{"--continue"}, cfgYolo: false, want: []string{"--continue", "--dangerously-skip-permissions"}},
+		{name: "config and cli aliases emit once", args: []string{"-y", "--yolo", "--dangerously-skip-permissions"}, resume: nil, cfgYolo: true, want: []string{"--dangerously-skip-permissions"}},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := buildClaudeArgs(tc.args, tc.resume)
+			got := buildClaudeArgs(tc.args, tc.resume, tc.cfgYolo)
 			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("buildClaudeArgs(%v, %v) = %v, want %v", tc.args, tc.resume, got, tc.want)
+				t.Errorf("buildClaudeArgs(%v, %v, %v) = %v, want %v", tc.args, tc.resume, tc.cfgYolo, got, tc.want)
 			}
 		})
 	}

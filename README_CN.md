@@ -243,6 +243,7 @@ my-gemini-backend:
 active_backend: deepseek
 proxy_host: 127.0.0.1   # 设为 0.0.0.0 可监听所有网卡
 proxy_port: 18799
+yolo: false             # 启动 Claude Code 时默认传入 --dangerously-skip-permissions（默认：false）
 
 env:
   auto_compact_window: 200000       # CLAUDE_CODE_AUTO_COMPACT_WINDOW
@@ -358,6 +359,7 @@ backends:
 - `pricing` — 每百万 token 的 USD 价格，用于成本追踪
 - `context_window` — 最大上下文窗口（tokens），用于状态栏显示。默认：`deepseek` 与 `gemini` 为 ``1000000``（1M），其他类型为 ``200000``
 - `reasoning_effort` — `deepseek` 后端写入 `output_config.effort`（`max` / `high`）；`openai-response` 后端写入 `reasoning.effort`（`low` / `medium` / `high` / `xhigh` / `max`，未设置时由 thinking 配置推导，默认 `low`）；`gemini` 后端写入 `thinkingConfig.thinkingLevel`（`low` / `medium` / `high` / `xhigh`，`max` 映射为 `high`，`xhigh` 需模型支持如 Hydrogen）。留空则不显式注入。默认：空
+- `yolo` — 启动 Claude Code（`hi` / `hi launch` / `hi cc` / `hi agent`）时默认传入 `--dangerously-skip-permissions`（等同命令行 `-y` / `--yolo`）。默认：``false``
 - `env` — 启动时传递给 Claude Code 的环境变量：
   - `auto_compact_window` — 自动压缩触发窗口。默认：``200000``
   - `autocompact_pct_override` — 压缩触发百分比。默认：``80``（160K 触发）

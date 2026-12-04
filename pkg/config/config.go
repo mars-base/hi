@@ -182,6 +182,7 @@ type Config struct {
 	ActiveBackend string                   `yaml:"active_backend"`
 	ProxyHost     string                   `yaml:"proxy_host"`
 	ProxyPort     int                      `yaml:"proxy_port"`
+	Yolo          bool                     `yaml:"yolo,omitempty"`
 	Backends      map[string]BackendConfig `yaml:"backends"`
 	Env           CCEnvConfig              `yaml:"env"`
 }

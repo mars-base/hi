@@ -276,6 +276,7 @@ First run of `hi status` auto-generates `~/.hi/config.yaml`:
 active_backend: deepseek
 proxy_host: 127.0.0.1   # use 0.0.0.0 to listen on all interfaces
 proxy_port: 18799
+yolo: false             # pass --dangerously-skip-permissions to Claude Code (default: false)
 
 env:
   auto_compact_window: 200000       # CLAUDE_CODE_AUTO_COMPACT_WINDOW
@@ -394,6 +395,7 @@ Key points:
 - `pricing` — USD per 1M tokens, used by cost tracking
 - `context_window` — max context window size in tokens for statusline display. Default: ``1000000`` for `deepseek` and `gemini`, ``200000`` for other types
 - `reasoning_effort` — `deepseek` uses `output_config.effort` (`max` / `high`); `openai-response` uses `reasoning.effort` (`low` / `medium` / `high` / `xhigh` / `max`, inferred from thinking config when unset, defaulting to `low`); `gemini` uses `thinkingConfig.thinkingLevel` (`low` / `medium` / `high` / `xhigh`; `max` maps to `high`; `xhigh` requires a model that supports it such as Hydrogen). Empty means no explicit override. Default: empty
+- `yolo` — pass `--dangerously-skip-permissions` to Claude Code by default on `hi` / `hi launch` / `hi cc` / `hi agent` (same as `-y` / `--yolo`). Default: ``false``
 - `env` — environment variables passed to Claude Code at launch:
   - `auto_compact_window` — auto-compact trigger window. Default: ``200000``
   - `autocompact_pct_override` — compact at this percentage of window. Default: ``80`` (160K trigger)

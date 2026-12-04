@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -48,5 +49,43 @@ func TestResolveAPIKeyFallback(t *testing.T) {
 		}
 
 		break // one key is enough
+	}
+}
+
+func TestYoloConfigDefaultAndLoad(t *testing.T) {
+	if DefaultConfig().Yolo {
+		t.Fatal("DefaultConfig().Yolo must default to false")
+	}
+
+	cases := []struct {
+		name string
+		yaml string
+		want bool
+	}{
+		{name: "omitted defaults false", yaml: "active_backend: claude\n", want: false},
+		{name: "explicit false", yaml: "active_backend: claude\nyolo: false\n", want: false},
+		{name: "explicit true", yaml: "active_backend: claude\nyolo: true\n", want: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("USERPROFILE", home)
+			dir := filepath.Join(home, ".hi")
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(tc.yaml), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := Load()
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if cfg.Yolo != tc.want {
+				t.Errorf("cfg.Yolo = %v, want %v", cfg.Yolo, tc.want)
+			}
+		})
 	}
 }

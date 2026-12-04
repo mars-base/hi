@@ -156,6 +156,9 @@ func cmdStatus() {
 
 	fmt.Printf("Proxy:   http://%s:%d\n", cfg.ProxyHost, cfg.ProxyPort)
 	fmt.Printf("Active:  %s\n", cfg.ActiveBackend)
+	if cfg.Yolo {
+		fmt.Println("Yolo:    true (--dangerously-skip-permissions)")
+	}
 	if lf := logx.FilePath(); lf != "" {
 		fmt.Printf("Log:     %s (level=%s)\n", lf, logLevel)
 	}
@@ -394,7 +397,7 @@ func cmdLaunch() {
 	if lf := logx.FilePath(); lf != "" {
 		fmt.Printf("hi: Logs → %s (level=%s)\n", lf, logLevel)
 	}
-	skipPerms := dangerouslySkipPermissions(subcommandArgs(os.Args))
+	skipPerms := cfg.Yolo || dangerouslySkipPermissions(subcommandArgs(os.Args))
 	if skipPerms {
 		fmt.Println("hi: WARNING: launching Claude Code with --dangerously-skip-permissions")
 		logx.Warn("Launching Claude Code with --dangerously-skip-permissions")
@@ -406,7 +409,7 @@ func cmdLaunch() {
 		logx.Warn("failed to generate slash commands: %v", err)
 	}
 
-	claudeArgs := buildClaudeArgs(subcommandArgs(os.Args), nil)
+	claudeArgs := buildClaudeArgs(subcommandArgs(os.Args), nil, cfg.Yolo)
 	claudeCmd := exec.Command("claude", claudeArgs...)
 	claudeCmd.Stdin = os.Stdin
 	claudeCmd.Stdout = os.Stdout
@@ -522,7 +525,7 @@ func cmdAgent() {
 
 	fmt.Printf("\nhi: Claude Code agent starting (backend: %s, proxy: %s)\n", backend, proxyURL)
 	fmt.Printf("hi: Hot-switch: curl -sX POST %s/_proxy/mode -d 'backend=<name>'\n", proxyURL)
-	if dangerouslySkipPermissions(subcommandArgs(os.Args)) {
+	if cfg.Yolo || dangerouslySkipPermissions(subcommandArgs(os.Args)) {
 		fmt.Println("hi: WARNING: launching Claude Code with --dangerously-skip-permissions")
 		logx.Warn("Launching Claude Code with --dangerously-skip-permissions")
 	}
@@ -545,7 +548,7 @@ func cmdAgent() {
 	// Generate slash commands so this agent has /deepseek /claude.
 	config.GenerateSlashCommands(cfg)
 
-	claudeArgs := buildClaudeArgs(subcommandArgs(os.Args), resumeArgs())
+	claudeArgs := buildClaudeArgs(subcommandArgs(os.Args), resumeArgs(), cfg.Yolo)
 	claudeCmd := exec.Command("claude", claudeArgs...)
 	claudeCmd.Stdin = os.Stdin
 	claudeCmd.Stdout = os.Stdout
@@ -798,10 +801,10 @@ func dangerouslySkipPermissions(args []string) bool {
 	return false
 }
 
-func buildClaudeArgs(args []string, resume []string) []string {
+func buildClaudeArgs(args []string, resume []string, cfgYolo bool) []string {
 	out := make([]string, 0, len(resume)+1)
 	out = append(out, resume...)
-	if dangerouslySkipPermissions(args) {
+	if cfgYolo || dangerouslySkipPermissions(args) {
 		out = append(out, "--dangerously-skip-permissions")
 	}
 	return out
