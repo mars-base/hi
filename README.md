@@ -145,6 +145,7 @@ set ANTHROPIC_API_KEY=sk-xxx && set DEEPSEEK_API_KEY=sk-xxx && hi
 
 # Attach additional agents to an already-running proxy
 hi cc
+hi cc -y   # pass --dangerously-skip-permissions (-y / --yolo)
 
 # Same as above, explicit
 hi launch --backend deepseek
@@ -171,11 +172,14 @@ hi status
 
 | Option | Default | Description |
 |------|--------|------|
-| ``-b, --backend <name>`` | `claude` | Backend: `claude` / `deepseek` |
+| ``-b, --backend <name>`` | `deepseek` | Backend name from `config.yaml` (e.g. `claude`, `deepseek`) |
+| ``-p, --port <port>`` | `18799` | Proxy port (`hi proxy` / `hi launch`) |
+| ``-H, --host <host>`` | `127.0.0.1` | Proxy listen host (use `0.0.0.0` to listen on all interfaces) |
+| ``--proxy-host <host>`` | `127.0.0.1` | Host advertised to Claude Code as `ANTHROPIC_BASE_URL` |
 | ``--log-file <path>`` | `~/.hi/logs/hi.log` | Log file path (auto-rotated by date) |
 | ``--log-level <level>`` | `info` | Log level: `debug` / `info` / `warn` / `error` |
 | `--preserve-statusline` | — | Keep existing statusLine command (don't replace with hi) |
-| `-y, --yolo, --dangerously-skip-permissions` | — | Pass `--dangerously-skip-permissions` to Claude Code (`hi cc` / `hi agent` / `hi launch`) |
+| `-y, --yolo, --dangerously-skip-permissions` | `false` | Pass `--dangerously-skip-permissions` to Claude Code (`hi cc` / `hi agent` / `hi launch`; or set `yolo: true` in `config.yaml`) |
 
 Log files are automatically rotated by date. The filename is decorated
 with today's date before the extension:
@@ -395,11 +399,19 @@ Key points:
 - `pricing` — USD per 1M tokens, used by cost tracking
 - `context_window` — max context window size in tokens for statusline display. Default: ``1000000`` for `deepseek` and `gemini`, ``200000`` for other types
 - `reasoning_effort` — `deepseek` uses `output_config.effort` (`max` / `high`); `openai-response` uses `reasoning.effort` (`low` / `medium` / `high` / `xhigh` / `max`, inferred from thinking config when unset, defaulting to `low`); `gemini` uses `thinkingConfig.thinkingLevel` (`low` / `medium` / `high` / `xhigh`; `max` maps to `high`; `xhigh` requires a model that supports it such as Hydrogen). Empty means no explicit override. Default: empty
-- `yolo` — pass `--dangerously-skip-permissions` to Claude Code by default on `hi` / `hi launch` / `hi cc` / `hi agent` (same as `-y` / `--yolo`). Default: ``false``
+- `yolo` — pass `--dangerously-skip-permissions` to Claude Code by default on `hi` / `hi launch` / `hi cc` / `hi agent` (same as `-y` / `--yolo`), skipping permission prompts and the classifier. Can be toggled in `config.yaml` anytime, but takes effect only after restarting Claude Code (no need to restart `hi proxy`). Default: ``false``
 - `env` — environment variables passed to Claude Code at launch:
   - `auto_compact_window` — auto-compact trigger window. Default: ``200000``
   - `autocompact_pct_override` — compact at this percentage of window. Default: ``80`` (160K trigger)
   - `disable_nonessential_traffic` — disable product telemetry. Default: ``true``
+
+> **Tip: skip the classifier in Claude Code via `config.yaml`.** Today's LLMs
+> are already highly capable for day-to-day coding workflows. Adding
+> `yolo: true` to `~/.hi/config.yaml` (or passing `-y` / `--yolo` on launch)
+> passes `--dangerously-skip-permissions` to Claude Code so you can skip both
+> permission prompts and the classifier. You can toggle `yolo` in `config.yaml`
+> anytime — restart Claude Code for the change to take effect (no need to
+> restart `hi proxy`).
 
 > **DeepSeek 1M context window**: for the official DeepSeek API, append
 > ``[1m]`` to the model name to unlock the 1M‑token context window. Write
@@ -473,7 +485,7 @@ hi proxy
 # Terminals 2+: attach agents
 hi cc
 hi cc --backend claude
-hi cc
+hi cc -y
 ```
 
 #### Method 2: `hi launch` + bare `claude`

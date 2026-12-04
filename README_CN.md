@@ -120,6 +120,7 @@ set ANTHROPIC_API_KEY=sk-xxx && set DEEPSEEK_API_KEY=sk-xxx && hi
 
 # 将额外的 agent 附加到已运行的代理
 hi cc
+hi cc -y   # 启动时传入 --dangerously-skip-permissions（-y / --yolo）
 
 # 同上，显式指定
 hi launch --backend deepseek
@@ -149,11 +150,14 @@ hi status
 
 | 选项 | 默认值 | 说明 |
 |------|--------|------|
-| ``-b, --backend <name>`` | — | 后端: `claude` / `deepseek` |
+| ``-b, --backend <name>`` | `deepseek` | `config.yaml` 中定义的后端名（如 `claude`、`deepseek`） |
+| ``-p, --port <port>`` | `18799` | 代理端口（`hi proxy` / `hi launch`） |
+| ``-H, --host <host>`` | `127.0.0.1` | 代理监听地址（`0.0.0.0` 监听所有网卡） |
+| ``--proxy-host <host>`` | `127.0.0.1` | 向 Claude Code 宣告的 `ANTHROPIC_BASE_URL` 主机地址 |
 | ``--log-file <path>`` | `~/.hi/logs/hi.log` | 日志文件路径（按天自动轮转） |
 | ``--log-level <level>`` | `info` | 日志级别: `debug` / `info` / `warn` / `error` |
 | `--preserve-statusline` | — | 保留已有的 statusLine 命令（不替换为 hi） |
-| `-y, --yolo, --dangerously-skip-permissions` | — | 启动 Claude Code 时传入 `--dangerously-skip-permissions`（适用于 `hi cc` / `hi agent` / `hi launch`） |
+| `-y, --yolo, --dangerously-skip-permissions` | `false` | 启动 Claude Code 时传入 `--dangerously-skip-permissions`（适用于 `hi cc` / `hi agent` / `hi launch`，也可在 `config.yaml` 中设 `yolo: true`） |
 
 日志文件按日期自动轮转，文件名在扩展名前加上当天日期：
 
@@ -359,11 +363,17 @@ backends:
 - `pricing` — 每百万 token 的 USD 价格，用于成本追踪
 - `context_window` — 最大上下文窗口（tokens），用于状态栏显示。默认：`deepseek` 与 `gemini` 为 ``1000000``（1M），其他类型为 ``200000``
 - `reasoning_effort` — `deepseek` 后端写入 `output_config.effort`（`max` / `high`）；`openai-response` 后端写入 `reasoning.effort`（`low` / `medium` / `high` / `xhigh` / `max`，未设置时由 thinking 配置推导，默认 `low`）；`gemini` 后端写入 `thinkingConfig.thinkingLevel`（`low` / `medium` / `high` / `xhigh`，`max` 映射为 `high`，`xhigh` 需模型支持如 Hydrogen）。留空则不显式注入。默认：空
-- `yolo` — 启动 Claude Code（`hi` / `hi launch` / `hi cc` / `hi agent`）时默认传入 `--dangerously-skip-permissions`（等同命令行 `-y` / `--yolo`）。默认：``false``
+- `yolo` — 启动 Claude Code（`hi` / `hi launch` / `hi cc` / `hi agent`）时默认传入 `--dangerously-skip-permissions`（等同命令行 `-y` / `--yolo`），跳过权限确认与分类器。可在 `config.yaml` 中随时修改，但需重启 Claude Code 才生效（无需重启 `hi proxy`）。默认：``false``
 - `env` — 启动时传递给 Claude Code 的环境变量：
   - `auto_compact_window` — 自动压缩触发窗口。默认：``200000``
   - `autocompact_pct_override` — 压缩触发百分比。默认：``80``（160K 触发）
   - `disable_nonessential_traffic` — 禁用产品遥测。默认：``true``
+
+> **提示：在 `config.yaml` 中添加 `yolo: true`，可在 Claude Code 中跳过权限确认与分类器。**
+> 现在大模型的能力已经非常强大，日常开发任务中无需频繁被分类器和权限确认打断。
+> 在 `~/.hi/config.yaml` 中添加 `yolo: true`（或在启动时传入 `-y` / `--yolo`），
+> 即可自动带上 `--dangerously-skip-permissions`。`yolo` 设置随时可调整，修改后
+> 重启 Claude Code 即可生效（无需重启 `hi proxy`）。
 
 > **DeepSeek 1M 上下文窗口**：使用 DeepSeek 官方 API 时，在模型名称后追加
 > ``[1m]`` 即可解锁 1M token 上下文窗口。在 `models` 块中写入
@@ -432,6 +442,7 @@ hi proxy
 # 终端 2+：附加 agent
 hi cc
 hi cc --backend claude
+hi cc -y
 ```
 
 #### 方式二：`hi launch` + 裸 `claude`

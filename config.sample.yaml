@@ -6,7 +6,7 @@
 active_backend: deepseek
 proxy_host: 127.0.0.1                    # default; use 0.0.0.0 to listen on all interfaces
 proxy_port: 18799
-yolo: false                              # pass --dangerously-skip-permissions to Claude Code (default: false)
+yolo: false                              # pass --dangerously-skip-permissions to Claude Code (default: false; restart Claude Code after changing)
 
 env:
   # auto_compact_window: 512000            # CLAUDE_CODE_AUTO_COMPACT_WINDOW (default: 200000)
