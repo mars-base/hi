@@ -22,8 +22,14 @@ case "$OS" in
     *) echo "Unsupported OS: $OS — installer supports Linux and macOS only"; exit 1 ;;
 esac
 
-# Get latest release tag.
-TAG=$(curl -sL "https://api.github.com/repos/$REPO/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+# Get latest release tag from the /releases/latest 302 redirect.
+# Deliberately avoids api.github.com: its unauthenticated rate limit is
+# per-IP and shared, so it returns 403 often enough to break fresh installs.
+TAG=$(curl -sI "https://github.com/$REPO/releases/latest" \
+    | grep -ioE '/releases/tag/[^[:space:]]+' \
+    | head -n 1 \
+    | sed -E 's#.*/releases/tag/##' \
+    | tr -d '\r\n')
 if [ -z "$TAG" ]; then
     echo "Failed to fetch latest release. Check your internet connection."
     exit 1
